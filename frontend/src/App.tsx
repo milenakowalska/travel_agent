@@ -4,14 +4,16 @@ import logo from "./images/logo-256.png";
 
 type HealthResponse = {
   status: string;
-  service: string;
+  service?: string;
 };
 
 const apiUrl = (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "");
 
 function App() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [dbHealth, setDbHealth] = useState<HealthResponse | null>(null);
+  const [backendError, setBackendError] = useState<string | null>(null);
+  const [dbError, setDbError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`${apiUrl}/health`)
@@ -24,11 +26,30 @@ function App() {
       })
       .then((data) => {
         setHealth(data);
-        setError(null);
+        setBackendError(null);
       })
       .catch((caughtError: unknown) => {
         setHealth(null);
-        setError(caughtError instanceof Error ? caughtError.message : "Unknown error");
+        setBackendError(caughtError instanceof Error ? caughtError.message : "Unknown error");
+      });
+  }, []);
+
+  useEffect(() => {
+    fetch(`${apiUrl}/db-health`)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Backend returned ${response.status}`);
+        }
+
+        return response.json() as Promise<HealthResponse>;
+      })
+      .then((data) => {
+        setDbHealth(data);
+        setDbError(null);
+      })
+      .catch((caughtError: unknown) => {
+        setDbHealth(null);
+        setDbError(caughtError instanceof Error ? caughtError.message : "Unknown error");
       });
   }, []);
 
@@ -44,13 +65,25 @@ function App() {
           An AI-powered agentic app to help you plan your next trip!
         </p>
 
-        <div className="statusRow">
-          <span className={health ? "dot online" : "dot offline"} />
-          <div>
-            <p className="statusLabel">Backend health</p>
-            <p className="statusValue">
-              {health ? `${health.service}: ${health.status}` : error ?? "Checking..."}
-            </p>
+        <div className="statusList">
+          <div className="statusRow">
+            <span className={`dot ${health ? "online" : "offline"}`} />
+            <div>
+              <p className="statusLabel">Backend health</p>
+              <p className="statusValue">
+                {health ? `${health.service ?? "backend"}: ${health.status}` : backendError ?? "Checking..."}
+              </p>
+            </div>
+          </div>
+
+          <div className="statusRow">
+            <span className={`dot ${dbHealth ? "online" : "offline"}`} />
+            <div>
+              <p className="statusLabel">Database health</p>
+              <p className="statusValue">
+                {dbHealth ? `database: ${dbHealth.status}` : dbError ?? "Checking..."}
+              </p>
+            </div>
           </div>
         </div>
       </section>

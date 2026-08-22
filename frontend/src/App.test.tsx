@@ -7,10 +7,17 @@ describe("App", () => {
   beforeEach(() => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: () => Promise.resolve({ status: "ok", service: "backend" }),
-      }),
+      vi.fn((url: string) =>
+        Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve(
+              url.endsWith("/db-health")
+                ? { status: "ok" }
+                : { status: "ok", service: "backend" },
+            ),
+        }),
+      ),
     );
   });
 
@@ -18,11 +25,12 @@ describe("App", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows backend health when the API responds", async () => {
+  it("shows backend and database health when the API responds", async () => {
     render(<App />);
 
     await waitFor(() => {
       expect(screen.getByText("backend: ok")).toBeTruthy();
+      expect(screen.getByText("database: ok")).toBeTruthy();
     });
   });
 });

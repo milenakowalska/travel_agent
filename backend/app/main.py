@@ -3,7 +3,6 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-
 app = FastAPI(title="Travel Agent API")
 
 cors_origins = [
@@ -27,3 +26,15 @@ app.add_middleware(
 @app.get("/health")
 def health_check() -> dict[str, str]:
     return {"status": "ok", "service": "backend"}
+
+
+@app.get("/db-health")
+def db_health() -> dict[str, str]:
+    from sqlalchemy import text
+
+    from app.db.database import SessionLocal
+
+    with SessionLocal() as db:
+        db.execute(text("SELECT 1"))
+
+    return {"status": "ok", "service": "db"}

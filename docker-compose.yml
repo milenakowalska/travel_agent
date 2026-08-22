@@ -5,7 +5,7 @@ services:
     build:
       context: ./backend
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-travel_agent}:${POSTGRES_PASSWORD:-travel_agent}@db:5432/${POSTGRES_DB:-travel_agent}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-travel_agent}:${POSTGRES_PASSWORD:-travel_agent}@db:5432/${POSTGRES_DB:-travel_agent}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
     ports:
       - "${BACKEND_BIND_ADDRESS:-127.0.0.1}:${BACKEND_HOST_PORT:-8000}:8000"
