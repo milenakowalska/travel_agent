@@ -7,6 +7,7 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str
     full_name: str | None = None
+    invite_code: str | None = None
 
     @field_validator("password")
     @classmethod

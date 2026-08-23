@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 import "./App.css";
 import logo from "./images/logo-256.png";
 
@@ -22,12 +22,17 @@ type TokenResponse = {
   token_type: string;
 };
 
+type ChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
 const apiUrl = (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "");
 const accessTokenKey = "travel_agent_access_token";
 const refreshTokenKey = "travel_agent_refresh_token";
 
 function getCurrentPath() {
-  return ["/login", "/register", "/profile"].includes(window.location.pathname)
+  return ["/login", "/register", "/profile", "/chat"].includes(window.location.pathname)
     ? window.location.pathname
     : "/";
 }
@@ -40,6 +45,14 @@ function App() {
   const [dbError, setDbError] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authMessage, setAuthMessage] = useState<string | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
+    {
+      role: "assistant",
+      content: "Hi, I am your travel assistant. Tell me where you want to go, when, and what kind of trip you like.",
+    },
+  ]);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const [chatLoading, setChatLoading] = useState(false);
 
   function navigate(nextPath: string) {
     window.history.pushState({}, "", nextPath);
@@ -183,6 +196,7 @@ function App() {
     const password = String(formData.get("password") ?? "");
     const repeatPassword = String(formData.get("repeat_password") ?? "");
     const fullName = String(formData.get("full_name") ?? "");
+    const inviteCode = String(formData.get("invite_code") ?? "");
 
     if (password !== repeatPassword) {
       setAuthMessage("Passwords do not match");
@@ -198,11 +212,20 @@ function App() {
         email,
         password,
         full_name: fullName || null,
+        invite_code: inviteCode || null,
       }),
     })
       .then((response) => {
         if (!response.ok) {
-          throw new Error(response.status === 409 ? "Email is already registered" : "Registration failed");
+          if (response.status === 409) {
+            throw new Error("Email is already registered");
+          }
+
+          if (response.status === 403) {
+            throw new Error("Invalid invite code");
+          }
+
+          throw new Error("Registration failed");
         }
 
         return login(email, password);
@@ -236,6 +259,49 @@ function App() {
     navigate("/");
   }
 
+  function handleSendChatMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const accessToken = localStorage.getItem(accessTokenKey);
+    const formData = new FormData(event.currentTarget);
+    const content = String(formData.get("message") ?? "").trim();
+    if (!content || !accessToken || chatLoading) {
+      return;
+    }
+
+    event.currentTarget.reset();
+    setChatError(null);
+    setChatLoading(true);
+
+    const nextMessages: ChatMessage[] = [...chatMessages, { role: "user", content }];
+    setChatMessages(nextMessages);
+
+    fetch(`${apiUrl}/chat`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ messages: nextMessages }),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(response.status === 401 ? "Please log in again" : "Travel assistant is unavailable");
+        }
+
+        return response.json() as Promise<{ message: ChatMessage }>;
+      })
+      .then((data) => {
+        setChatMessages((messages) => [...messages, data.message]);
+      })
+      .catch((error: unknown) => {
+        setChatError(error instanceof Error ? error.message : "Travel assistant is unavailable");
+      })
+      .finally(() => {
+        setChatLoading(false);
+      });
+  }
+
   return (
     <main className="page">
       <section className="panel">
@@ -247,6 +313,9 @@ function App() {
           )}
           {currentUser ? (
             <div className="navActions">
+              <button className="navButton" type="button" onClick={() => navigate("/chat")}>
+                Chat
+              </button>
               <button className="navButton" type="button" onClick={() => navigate("/profile")}>
                 Profile
               </button>
@@ -282,6 +351,25 @@ function App() {
               title="Login"
               submitLabel="Login"
               message={authMessage ?? "Please log in to view your profile"}
+              onSubmit={handleLogin}
+              onSwitch={() => navigate("/register")}
+              switchLabel="Create an account"
+              showFullName={false}
+            />
+          )
+        ) : path === "/chat" ? (
+          currentUser ? (
+            <ChatView
+              messages={chatMessages}
+              error={chatError}
+              loading={chatLoading}
+              onSubmit={handleSendChatMessage}
+            />
+          ) : (
+            <AuthView
+              title="Login"
+              submitLabel="Login"
+              message={authMessage ?? "Please log in to chat with the travel assistant"}
               onSubmit={handleLogin}
               onSwitch={() => navigate("/register")}
               switchLabel="Create an account"
@@ -396,6 +484,140 @@ function ProfileView({ currentUser }: ProfileViewProps) {
   );
 }
 
+type ChatViewProps = {
+  messages: ChatMessage[];
+  error: string | null;
+  loading: boolean;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+};
+
+function ChatView({ messages, error, loading, onSubmit }: ChatViewProps) {
+  const messageListRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!messageListRef.current) {
+      return;
+    }
+
+    messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
+  }, [messages, loading]);
+
+  function handleMessageKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
+      return;
+    }
+
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
+  }
+
+  return (
+    <div className="chatPanel">
+      <p className="eyebrow">Travel Assistant</p>
+      <h1 className="authTitle">Chat</h1>
+      <div className="messageList" aria-live="polite" ref={messageListRef}>
+        {messages.map((message, index) => (
+          <div className={`messageBubble ${message.role}`} key={`${message.role}-${index}`}>
+            {message.role === "assistant" ? (
+              <FormattedMessage content={message.content} />
+            ) : (
+              <p>{message.content}</p>
+            )}
+          </div>
+        ))}
+        {loading ? (
+          <div className="messageBubble assistant">
+            <p>Thinking...</p>
+          </div>
+        ) : null}
+      </div>
+
+      <form className="chatForm" onSubmit={onSubmit}>
+        <label className="field chatField">
+          <span>Message</span>
+          <textarea
+            name="message"
+            placeholder="Ask about destinations, timing, budgets, routes..."
+            rows={3}
+            onKeyDown={handleMessageKeyDown}
+            required
+          />
+        </label>
+        {error ? <p className="formMessage">{error}</p> : null}
+        <button className="primaryButton formSubmit" disabled={loading} type="submit">
+          Send
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function FormattedMessage({ content }: { content: string }) {
+  const blocks: ReactNode[] = [];
+  let currentList: { type: "ul" | "ol"; items: ReactNode[] } | null = null;
+
+  function flushList() {
+    if (!currentList) {
+      return;
+    }
+
+    const ListTag = currentList.type;
+    blocks.push(
+      <ListTag key={`list-${blocks.length}`}>
+        {currentList.items.map((item, index) => (
+          <li key={index}>{item}</li>
+        ))}
+      </ListTag>,
+    );
+    currentList = null;
+  }
+
+  content.split(/\r?\n/).forEach((line) => {
+    const trimmedLine = line.trim();
+    if (!trimmedLine) {
+      flushList();
+      return;
+    }
+
+    const bulletMatch = trimmedLine.match(/^[-*]\s+(.+)$/);
+    if (bulletMatch) {
+      if (currentList?.type !== "ul") {
+        flushList();
+        currentList = { type: "ul", items: [] };
+      }
+      currentList.items.push(renderInlineFormatting(bulletMatch[1]));
+      return;
+    }
+
+    const numberedMatch = trimmedLine.match(/^\d+[.)]\s+(.+)$/);
+    if (numberedMatch) {
+      if (currentList?.type !== "ol") {
+        flushList();
+        currentList = { type: "ol", items: [] };
+      }
+      currentList.items.push(renderInlineFormatting(numberedMatch[1]));
+      return;
+    }
+
+    flushList();
+    blocks.push(<p key={`paragraph-${blocks.length}`}>{renderInlineFormatting(trimmedLine)}</p>);
+  });
+
+  flushList();
+
+  return <div className="messageContent">{blocks}</div>;
+}
+
+function renderInlineFormatting(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>;
+    }
+
+    return part;
+  });
+}
+
 type AuthViewProps = {
   title: string;
   submitLabel: string;
@@ -454,6 +676,13 @@ function AuthView({
               visible={showRepeatPassword}
               onToggle={() => setShowRepeatPassword((visible) => !visible)}
             />
+          </label>
+        ) : null}
+
+        {showFullName ? (
+          <label className="field">
+            <span>Invite code</span>
+            <input name="invite_code" type="text" autoComplete="off" />
           </label>
         ) : null}
 

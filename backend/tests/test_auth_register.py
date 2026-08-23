@@ -25,6 +25,7 @@ def jwt_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("JWT_SECRET_KEY", "test-secret")
     monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
     monkeypatch.setenv("REFRESH_TOKEN_EXPIRE_DAYS", "30")
+    monkeypatch.delenv("INVITE_CODE", raising=False)
 
 
 @pytest.fixture()
@@ -113,6 +114,43 @@ def test_register_validates_password_complexity(client: TestClient) -> None:
     )
 
     assert response.status_code == 422
+
+
+def test_register_requires_invite_code_when_configured(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("INVITE_CODE", "portfolio-demo")
+
+    response = client.post(
+        "/auth/register",
+        json={
+            "email": "invite@example.com",
+            "password": "StrongPass1",
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "Invalid invite code"}
+
+
+def test_register_accepts_valid_invite_code(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("INVITE_CODE", "portfolio-demo")
+
+    response = client.post(
+        "/auth/register",
+        json={
+            "email": "invite@example.com",
+            "password": "StrongPass1",
+            "invite_code": "portfolio-demo",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["email"] == "invite@example.com"
 
 
 def test_login_returns_access_token_for_valid_credentials(client: TestClient) -> None:
