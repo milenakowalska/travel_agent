@@ -27,6 +27,11 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .page {
   min-height: 100vh;
   display: grid;
@@ -160,17 +165,29 @@ h1 {
   font-weight: 700;
 }
 
-.field input {
+.field input,
+.field textarea {
   width: 100%;
-  min-height: 44px;
   border: 1px solid #cbd7e3;
   border-radius: 8px;
-  padding: 0 12px;
   background: #ffffff;
   color: #172026;
 }
 
-.field input:focus {
+.field input {
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.field textarea {
+  min-height: 96px;
+  resize: vertical;
+  padding: 12px;
+  line-height: 1.5;
+}
+
+.field input:focus,
+.field textarea:focus {
   outline: 3px solid rgba(28, 126, 214, 0.2);
   border-color: #1c7ed6;
 }
@@ -239,6 +256,80 @@ h1 {
   width: min(100%, 460px);
   margin: 0 auto;
   text-align: left;
+}
+
+.chatPanel {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  text-align: left;
+}
+
+.messageList {
+  display: grid;
+  gap: 12px;
+  max-height: min(48vh, 460px);
+  overflow-y: auto;
+  margin-bottom: 18px;
+  padding: 4px 4px 12px;
+}
+
+.messageBubble {
+  width: fit-content;
+  max-width: min(100%, 440px);
+  padding: 12px 14px;
+  border-radius: 8px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.messageBubble p,
+.messageBubble ul,
+.messageBubble ol {
+  margin: 0;
+}
+
+.messageContent {
+  display: grid;
+  gap: 10px;
+}
+
+.messageContent ul,
+.messageContent ol {
+  display: grid;
+  gap: 6px;
+  padding-left: 22px;
+}
+
+.messageContent li {
+  padding-left: 2px;
+}
+
+.messageContent strong {
+  font-weight: 800;
+}
+
+.messageBubble.assistant {
+  justify-self: start;
+  border: 1px solid #dbe3ec;
+  background: #ffffff;
+  color: #172026;
+}
+
+.messageBubble.user {
+  justify-self: end;
+  background: #1c7ed6;
+  color: #ffffff;
+}
+
+.chatForm {
+  display: grid;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid #e5ebf1;
+}
+
+.chatField {
+  gap: 8px;
 }
 
 .profileList {

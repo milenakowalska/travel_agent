@@ -1,4 +1,6 @@
+import os
 from datetime import UTC, datetime
+from secrets import compare_digest
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
@@ -31,6 +33,10 @@ INVALID_REFRESH_TOKEN_EXCEPTION = HTTPException(
     detail="Invalid refresh token",
     headers={"WWW-Authenticate": "Bearer"},
 )
+INVALID_INVITE_CODE_EXCEPTION = HTTPException(
+    status_code=status.HTTP_403_FORBIDDEN,
+    detail="Invalid invite code",
+)
 
 
 def _now_utc() -> datetime:
@@ -52,6 +58,15 @@ def _issue_token_pair(user: User, db: Session) -> Token:
         access_token=create_access_token(user.id),
         refresh_token=refresh_token_value,
     )
+
+
+def _validate_invite_code(invite_code: str | None) -> None:
+    required_invite_code = os.getenv("INVITE_CODE")
+    if not required_invite_code:
+        return
+
+    if invite_code is None or not compare_digest(invite_code, required_invite_code):
+        raise INVALID_INVITE_CODE_EXCEPTION
 
 
 def _get_valid_refresh_token(refresh_token_value: str, db: Session) -> RefreshToken:
@@ -81,6 +96,8 @@ def _get_valid_refresh_token(refresh_token_value: str, db: Session) -> RefreshTo
     status_code=status.HTTP_201_CREATED,
 )
 def register_user(user_create: UserCreate, db: Session = Depends(get_db)) -> User:
+    _validate_invite_code(user_create.invite_code)
+
     email = str(user_create.email).lower()
 
     existing_user = db.scalar(select(User).where(User.email == email))
