@@ -1,15 +1,23 @@
 from collections.abc import Generator
+from datetime import UTC, datetime, timedelta
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.auth.security import decode_access_token, verify_password
+from app.auth.security import JWT_ALGORITHM, decode_access_token, get_jwt_secret_key, verify_password
 from app.db.database import Base, get_db
 from app.db.models import User
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def jwt_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-secret")
+    monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
 
 
 @pytest.fixture()
@@ -127,6 +135,100 @@ def test_login_returns_access_token_for_valid_credentials(client: TestClient) ->
     assert token_payload["sub"] == str(register_response.json()["id"])
     assert "exp" in token_payload
     assert "email" not in token_payload
+
+
+def test_login_uses_configured_access_token_expiry(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "45")
+    client.post(
+        "/auth/register",
+        json={
+            "email": "configured-expiry@example.com",
+            "password": "StrongPass1",
+        },
+    )
+
+    before_login = datetime.now(UTC)
+    response = client.post(
+        "/auth/login",
+        data={
+            "username": "configured-expiry@example.com",
+            "password": "StrongPass1",
+        },
+    )
+
+    token_payload = decode_access_token(response.json()["access_token"])
+    expires_at = datetime.fromtimestamp(token_payload["exp"], UTC)
+    assert before_login + timedelta(minutes=44) <= expires_at
+    assert before_login + timedelta(minutes=46) >= expires_at
+
+
+def test_auth_me_returns_current_user(client: TestClient) -> None:
+    register_response = client.post(
+        "/auth/register",
+        json={
+            "email": "me@example.com",
+            "password": "StrongPass1",
+            "full_name": "Current User",
+        },
+    )
+    login_response = client.post(
+        "/auth/login",
+        data={
+            "username": "me@example.com",
+            "password": "StrongPass1",
+        },
+    )
+
+    response = client.get(
+        "/auth/me",
+        headers={"Authorization": f"Bearer {login_response.json()['access_token']}"},
+    )
+
+    assert register_response.status_code == 201
+    assert response.status_code == 200
+    assert response.json()["id"] == register_response.json()["id"]
+    assert response.json()["email"] == "me@example.com"
+    assert response.json()["full_name"] == "Current User"
+    assert "hashed_password" not in response.json()
+
+
+def test_auth_me_rejects_tampered_token(client: TestClient) -> None:
+    response = client.get(
+        "/auth/me",
+        headers={"Authorization": "Bearer tampered.token.value"},
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid or expired token"}
+
+
+def test_auth_me_rejects_expired_token(client: TestClient) -> None:
+    register_response = client.post(
+        "/auth/register",
+        json={
+            "email": "expired@example.com",
+            "password": "StrongPass1",
+        },
+    )
+    expired_token = jwt.encode(
+        {
+            "sub": str(register_response.json()["id"]),
+            "exp": datetime.now(UTC) - timedelta(minutes=1),
+        },
+        get_jwt_secret_key(),
+        algorithm=JWT_ALGORITHM,
+    )
+
+    response = client.get(
+        "/auth/me",
+        headers={"Authorization": f"Bearer {expired_token}"},
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid or expired token"}
 
 
 def test_login_normalizes_email_case(client: TestClient) -> None:

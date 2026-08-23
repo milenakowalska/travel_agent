@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import get_current_user
 from app.auth.security import create_access_token, hash_password, verify_password_for_user_lookup
 from app.db.database import get_db
 from app.db.models import User
@@ -69,3 +70,8 @@ def login_user(
         raise INVALID_CREDENTIALS_EXCEPTION
 
     return Token(access_token=create_access_token(user.id))
+
+
+@router.get("/me", response_model=UserRead)
+def read_current_user(current_user: User = Depends(get_current_user)) -> User:
+    return current_user
