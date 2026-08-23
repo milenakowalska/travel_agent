@@ -1,35 +1,36 @@
-import hashlib
-import secrets
+from datetime import UTC, datetime, timedelta
+import os
+
+import jwt
+from passlib.context import CryptContext
 
 
-_HASH_NAME = "sha256"
-_ITERATIONS = 600_000
-_SALT_BYTES = 16
+JWT_ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+_JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "change-me")
+_pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def create_access_token(user_id: int) -> str:
+    expires_at = datetime.now(UTC) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    payload = {
+        "sub": str(user_id),
+        "exp": expires_at,
+    }
+
+    return jwt.encode(payload, _JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
+
+
+def decode_access_token(token: str) -> dict[str, object]:
+    return jwt.decode(token, _JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
 
 
 def hash_password(password: str) -> str:
-    salt = secrets.token_hex(_SALT_BYTES)
-    password_hash = hashlib.pbkdf2_hmac(
-        _HASH_NAME,
-        password.encode("utf-8"),
-        salt.encode("utf-8"),
-        _ITERATIONS,
-    ).hex()
-
-    return f"pbkdf2_{_HASH_NAME}${_ITERATIONS}${salt}${password_hash}"
+    return _pwd_context.hash(password)
 
 
 def verify_password(password: str, hashed_password: str) -> bool:
-    try:
-        algorithm, iterations, salt, expected_hash = hashed_password.split("$", 3)
-        hash_name = algorithm.removeprefix("pbkdf2_")
-        password_hash = hashlib.pbkdf2_hmac(
-            hash_name,
-            password.encode("utf-8"),
-            salt.encode("utf-8"),
-            int(iterations),
-        ).hex()
-    except (ValueError, TypeError):
-        return False
+    return _pwd_context.verify(password, hashed_password)
 
-    return secrets.compare_digest(password_hash, expected_hash)
+
+def verify_password_for_user_lookup(password: str, hashed_password: str) -> bool:
+    return verify_password(password, hashed_password)

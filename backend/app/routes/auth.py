@@ -1,15 +1,21 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth.security import hash_password
+from app.auth.security import create_access_token, hash_password, verify_password_for_user_lookup
 from app.db.database import get_db
 from app.db.models import User
-from app.schemas.user import UserCreate, UserRead
+from app.schemas.user import Token, UserCreate, UserRead
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+INVALID_CREDENTIALS_EXCEPTION = HTTPException(
+    status_code=status.HTTP_401_UNAUTHORIZED,
+    detail="Invalid credentials",
+    headers={"WWW-Authenticate": "Bearer"},
+)
 
 
 @router.post(
@@ -45,3 +51,21 @@ def register_user(user_create: UserCreate, db: Session = Depends(get_db)) -> Use
 
     db.refresh(user)
     return user
+
+
+@router.post("/login", response_model=Token)
+def login_user(
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
+) -> Token:
+    email = form_data.username.lower()
+    user = db.scalar(select(User).where(User.email == email))
+    hashed_password = user.hashed_password if user is not None else ""
+
+    if not verify_password_for_user_lookup(form_data.password, hashed_password):
+        raise INVALID_CREDENTIALS_EXCEPTION
+
+    if user is None or not user.is_active:
+        raise INVALID_CREDENTIALS_EXCEPTION
+
+    return Token(access_token=create_access_token(user.id))

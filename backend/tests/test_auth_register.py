@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.auth.security import verify_password
+from app.auth.security import decode_access_token, verify_password
 from app.db.database import Base, get_db
 from app.db.models import User
 from app.main import app
@@ -98,3 +98,85 @@ def test_register_validates_password_complexity(client: TestClient) -> None:
     )
 
     assert response.status_code == 422
+
+
+def test_login_returns_access_token_for_valid_credentials(client: TestClient) -> None:
+    register_response = client.post(
+        "/auth/register",
+        json={
+            "email": "login@example.com",
+            "password": "StrongPass1",
+        },
+    )
+
+    response = client.post(
+        "/auth/login",
+        data={
+            "username": "login@example.com",
+            "password": "StrongPass1",
+        },
+    )
+
+    assert register_response.status_code == 201
+    assert response.status_code == 200
+    body = response.json()
+    assert body["token_type"] == "bearer"
+    assert isinstance(body["access_token"], str)
+
+    token_payload = decode_access_token(body["access_token"])
+    assert token_payload["sub"] == str(register_response.json()["id"])
+    assert "exp" in token_payload
+    assert "email" not in token_payload
+
+
+def test_login_normalizes_email_case(client: TestClient) -> None:
+    register_response = client.post(
+        "/auth/register",
+        json={
+            "email": "case@example.com",
+            "password": "StrongPass1",
+        },
+    )
+
+    response = client.post(
+        "/auth/login",
+        data={
+            "username": "CASE@EXAMPLE.COM",
+            "password": "StrongPass1",
+        },
+    )
+
+    assert register_response.status_code == 201
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("username", "password"),
+    [
+        ("missing@example.com", "StrongPass1"),
+        ("login-failure@example.com", "WrongPass1"),
+    ],
+)
+def test_login_returns_generic_unauthorized_for_invalid_credentials(
+    client: TestClient,
+    username: str,
+    password: str,
+) -> None:
+    client.post(
+        "/auth/register",
+        json={
+            "email": "login-failure@example.com",
+            "password": "StrongPass1",
+        },
+    )
+
+    response = client.post(
+        "/auth/login",
+        data={
+            "username": username,
+            "password": password,
+        },
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid credentials"}

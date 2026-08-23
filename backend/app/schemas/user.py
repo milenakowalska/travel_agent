@@ -13,6 +13,8 @@ class UserCreate(BaseModel):
     def validate_password_complexity(cls, password: str) -> str:
         if len(password) < 8:
             raise ValueError("Password must be at least 8 characters long")
+        if len(password.encode("utf-8")) > 72:
+            raise ValueError("Password must be 72 bytes or fewer")
         if not any(character.islower() for character in password):
             raise ValueError("Password must contain at least one lowercase letter")
         if not any(character.isupper() for character in password):
@@ -32,3 +34,8 @@ class UserRead(BaseModel):
     is_active: bool
     created_at: datetime
     updated_at: datetime
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
