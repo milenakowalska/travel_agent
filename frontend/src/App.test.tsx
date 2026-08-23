@@ -93,6 +93,7 @@ describe("App", () => {
       expect(screen.getByText("backend: ok")).toBeTruthy();
       expect(screen.getByText("database: ok")).toBeTruthy();
     });
+    expect(screen.queryByRole("button", { name: "Home" })).toBeNull();
   });
 
   it("logs in and shows the current user on the homepage", async () => {
@@ -133,6 +134,9 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "StrongPass1" },
     });
+    fireEvent.change(screen.getByLabelText("Repeat password"), {
+      target: { value: "StrongPass1" },
+    });
     fireEvent.click(screen.getAllByRole("button", { name: "Register" }).at(-1)!);
 
     await waitFor(() => {
@@ -157,5 +161,81 @@ describe("App", () => {
     });
     expect(localStorage.getItem("travel_agent_access_token")).toBeNull();
     expect(localStorage.getItem("travel_agent_refresh_token")).toBeNull();
+  });
+
+  it("shows and hides password fields", async () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Login" }));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Login" })).toBeTruthy();
+    });
+
+    const passwordInput = screen.getByLabelText("Password");
+    expect(passwordInput.getAttribute("type")).toBe("password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(passwordInput.getAttribute("type")).toBe("text");
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(passwordInput.getAttribute("type")).toBe("password");
+  });
+
+  it("does not register when repeated password does not match", async () => {
+    const fetchMock = mockFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Register" })).toBeTruthy();
+    });
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "user@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "StrongPass1" },
+    });
+    fireEvent.change(screen.getByLabelText("Repeat password"), {
+      target: { value: "DifferentPass1" },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Register" }).at(-1)!);
+
+    expect(screen.getByText("Passwords do not match")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining("/auth/register"),
+      expect.anything(),
+    );
+  });
+
+  it("shows profile info for a logged-in user", async () => {
+    localStorage.setItem("travel_agent_access_token", "access-token");
+    localStorage.setItem("travel_agent_refresh_token", "refresh-token");
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Logged in as Test User")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Profile" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Your account" })).toBeTruthy();
+    });
+    expect(screen.getByText("user@example.com")).toBeTruthy();
+    expect(screen.getByText("Test User")).toBeTruthy();
+    expect(screen.getByText("Active")).toBeTruthy();
+  });
+
+  it("protects the profile route when logged out", async () => {
+    window.history.pushState({}, "", "/profile");
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Login" })).toBeTruthy();
+    });
+    expect(screen.getByText("Please log in to view your profile")).toBeTruthy();
   });
 });

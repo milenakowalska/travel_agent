@@ -175,6 +175,50 @@ h1 {
   border-color: #1c7ed6;
 }
 
+.passwordInput {
+  position: relative;
+  display: grid;
+}
+
+.passwordInput input {
+  padding-right: 48px;
+}
+
+.iconButton {
+  position: absolute;
+  top: 13%;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4f5f6d;
+}
+
+.iconButton:hover,
+.iconButton:focus {
+  background: #edf4fb;
+  color: #172026;
+}
+
+.iconButton:focus {
+  outline: 3px solid rgba(28, 126, 214, 0.2);
+}
+
+.eyeIcon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
 .formMessage {
   margin: 0;
   color: #c92a2a;
@@ -189,6 +233,37 @@ h1 {
 
 .switchButton {
   margin-top: 14px;
+}
+
+.profilePanel {
+  width: min(100%, 460px);
+  margin: 0 auto;
+  text-align: left;
+}
+
+.profileList {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+
+.profileList div {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5ebf1;
+}
+
+.profileList dt {
+  color: #667686;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.profileList dd {
+  margin: 0;
+  color: #172026;
+  overflow-wrap: anywhere;
 }
 
 .statusList {

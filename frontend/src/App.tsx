@@ -27,7 +27,7 @@ const accessTokenKey = "travel_agent_access_token";
 const refreshTokenKey = "travel_agent_refresh_token";
 
 function getCurrentPath() {
-  return window.location.pathname === "/login" || window.location.pathname === "/register"
+  return ["/login", "/register", "/profile"].includes(window.location.pathname)
     ? window.location.pathname
     : "/";
 }
@@ -181,7 +181,13 @@ function App() {
     const formData = new FormData(event.currentTarget);
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
+    const repeatPassword = String(formData.get("repeat_password") ?? "");
     const fullName = String(formData.get("full_name") ?? "");
+
+    if (password !== repeatPassword) {
+      setAuthMessage("Passwords do not match");
+      return;
+    }
 
     fetch(`${apiUrl}/auth/register`, {
       method: "POST",
@@ -234,13 +240,20 @@ function App() {
     <main className="page">
       <section className="panel">
         <div className="topNav">
-          <button className="navButton" type="button" onClick={() => navigate("/")}>
-            Home
-          </button>
-          {currentUser ? (
-            <button className="navButton" type="button" onClick={handleLogout}>
-              Logout
+          {path === "/" ? <span /> : (
+            <button className="navButton" type="button" onClick={() => navigate("/")}>
+              Home
             </button>
+          )}
+          {currentUser ? (
+            <div className="navActions">
+              <button className="navButton" type="button" onClick={() => navigate("/profile")}>
+                Profile
+              </button>
+              <button className="navButton" type="button" onClick={handleLogout}>
+                Logout
+              </button>
+            </div>
           ) : (
             <div className="navActions">
               <button className="navButton" type="button" onClick={() => navigate("/login")}>
@@ -261,6 +274,20 @@ function App() {
             dbError={dbError}
             currentUser={currentUser}
           />
+        ) : path === "/profile" ? (
+          currentUser ? (
+            <ProfileView currentUser={currentUser} />
+          ) : (
+            <AuthView
+              title="Login"
+              submitLabel="Login"
+              message={authMessage ?? "Please log in to view your profile"}
+              onSubmit={handleLogin}
+              onSwitch={() => navigate("/register")}
+              switchLabel="Create an account"
+              showFullName={false}
+            />
+          )
         ) : path === "/login" ? (
           <AuthView
             title="Login"
@@ -338,6 +365,37 @@ function HomeView({ health, dbHealth, backendError, dbError, currentUser }: Home
   );
 }
 
+type ProfileViewProps = {
+  currentUser: User;
+};
+
+function ProfileView({ currentUser }: ProfileViewProps) {
+  return (
+    <div className="profilePanel">
+      <p className="eyebrow">Profile</p>
+      <h1 className="authTitle">Your account</h1>
+      <dl className="profileList">
+        <div>
+          <dt>Email</dt>
+          <dd>{currentUser.email}</dd>
+        </div>
+        <div>
+          <dt>Full name</dt>
+          <dd>{currentUser.full_name || "Not set"}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd>{currentUser.is_active ? "Active" : "Inactive"}</dd>
+        </div>
+        <div>
+          <dt>Created</dt>
+          <dd>{new Date(currentUser.created_at).toLocaleString()}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 type AuthViewProps = {
   title: string;
   submitLabel: string;
@@ -357,6 +415,9 @@ function AuthView({
   onSubmit,
   onSwitch,
 }: AuthViewProps) {
+  const [showPassword, setShowPassword] = useState(false);
+  const [showRepeatPassword, setShowRepeatPassword] = useState(false);
+
   return (
     <div className="authPanel">
       <p className="eyebrow">Travel Agent</p>
@@ -376,13 +437,25 @@ function AuthView({
 
         <label className="field">
           <span>Password</span>
-          <input
-            name="password"
-            type="password"
+          <PasswordInput
             autoComplete={showFullName ? "new-password" : "current-password"}
-            required
+            name="password"
+            visible={showPassword}
+            onToggle={() => setShowPassword((visible) => !visible)}
           />
         </label>
+
+        {showFullName ? (
+          <label className="field">
+            <span>Repeat password</span>
+            <PasswordInput
+              autoComplete="new-password"
+              name="repeat_password"
+              visible={showRepeatPassword}
+              onToggle={() => setShowRepeatPassword((visible) => !visible)}
+            />
+          </label>
+        ) : null}
 
         {message ? <p className="formMessage">{message}</p> : null}
 
@@ -395,6 +468,39 @@ function AuthView({
         {switchLabel}
       </button>
     </div>
+  );
+}
+
+type PasswordInputProps = {
+  autoComplete: string;
+  name: string;
+  visible: boolean;
+  onToggle: () => void;
+};
+
+function PasswordInput({ autoComplete, name, visible, onToggle }: PasswordInputProps) {
+  return (
+    <div className="passwordInput">
+      <input name={name} type={visible ? "text" : "password"} autoComplete={autoComplete} required />
+      <button
+        aria-label={visible ? "Hide password" : "Show password"}
+        className="iconButton"
+        type="button"
+        onClick={onToggle}
+      >
+        <EyeIcon hidden={visible} />
+      </button>
+    </div>
+  );
+}
+
+function EyeIcon({ hidden }: { hidden: boolean }) {
+  return (
+    <svg aria-hidden="true" className="eyeIcon" viewBox="0 0 24 24">
+      <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {hidden ? <path d="M4 20 20 4" /> : null}
+    </svg>
   );
 }
 
