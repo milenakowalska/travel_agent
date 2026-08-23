@@ -342,6 +342,8 @@ function App() {
             backendError={backendError}
             dbError={dbError}
             currentUser={currentUser}
+            onCreateAccount={() => navigate("/register")}
+            onStartChat={() => navigate("/chat")}
           />
         ) : path === "/profile" ? (
           currentUser ? (
@@ -408,9 +410,19 @@ type HomeViewProps = {
   backendError: string | null;
   dbError: string | null;
   currentUser: User | null;
+  onCreateAccount: () => void;
+  onStartChat: () => void;
 };
 
-function HomeView({ health, dbHealth, backendError, dbError, currentUser }: HomeViewProps) {
+function HomeView({
+  health,
+  dbHealth,
+  backendError,
+  dbError,
+  currentUser,
+  onCreateAccount,
+  onStartChat,
+}: HomeViewProps) {
   const displayName = currentUser?.full_name || currentUser?.email;
 
   return (
@@ -419,14 +431,34 @@ function HomeView({ health, dbHealth, backendError, dbError, currentUser }: Home
         <img src={logo} alt="Travel Agent logo" className="logo" />
       </div>
       <p className="eyebrow">Travel Agent</p>
-      <h1>Coming soon...</h1>
-      <p className="intro">An AI-powered agentic app to help you plan your next trip!</p>
+      <h1>Your AI travel planner</h1>
+      <p className="intro">
+        Chat with a travel assistant, compare destination ideas, and shape your next trip with practical suggestions.
+      </p>
 
       {currentUser ? (
         <p className="sessionText">Logged in as {displayName}</p>
       ) : (
         <p className="sessionText">You are not logged in</p>
       )}
+
+      <div className="homeActions">
+        {currentUser ? (
+          <button className="primaryButton" type="button" onClick={onStartChat}>
+            Start planning
+          </button>
+        ) : (
+          <button className="primaryButton" type="button" onClick={onCreateAccount}>
+            Create account
+          </button>
+        )}
+      </div>
+
+      <ul className="featureList" aria-label="Available features">
+        <li>Secure registration and login</li>
+        <li>Protected travel chatbot</li>
+        <li>Session-based conversation context</li>
+      </ul>
 
       <div className="statusList">
         <div className="statusRow">

@@ -117,10 +117,10 @@ button:disabled {
 
 h1 {
   margin: 0 auto;
-  max-width: 12ch;
+  max-width: 13ch;
   color: #0b1720;
-  font-size: clamp(2.4rem, 7vw, 4.7rem);
-  line-height: 0.95;
+  font-size: clamp(2.2rem, 6vw, 4.2rem);
+  line-height: 1;
   letter-spacing: 0;
 }
 
@@ -137,6 +137,40 @@ h1 {
   color: #172026;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.homeActions {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.featureList {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 420px);
+  margin: 28px auto 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.featureList li {
+  position: relative;
+  padding-left: 24px;
+  color: #344454;
+  line-height: 1.5;
+}
+
+.featureList li::before {
+  position: absolute;
+  top: 0.68em;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2f9e44;
+  content: "";
 }
 
 .authPanel {

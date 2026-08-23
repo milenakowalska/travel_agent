@@ -106,6 +106,10 @@ describe("App", () => {
   it("shows backend and database health when the API responds", async () => {
     render(<App />);
 
+    expect(screen.getByRole("heading", { name: "Your AI travel planning MVP" })).toBeTruthy();
+    expect(screen.getByText("Protected travel chatbot")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
+
     await waitFor(() => {
       expect(screen.getByText("backend: ok")).toBeTruthy();
       expect(screen.getByText("database: ok")).toBeTruthy();
@@ -131,6 +135,7 @@ describe("App", () => {
     await waitFor(() => {
       expect(screen.getByText("Logged in as Test User")).toBeTruthy();
     });
+    expect(screen.getByRole("button", { name: "Start planning" })).toBeTruthy();
     expect(localStorage.getItem("travel_agent_access_token")).toBe("access-token");
     expect(localStorage.getItem("travel_agent_refresh_token")).toBe("refresh-token");
   });
