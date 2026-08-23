@@ -285,7 +285,10 @@ Workflow:
 * `git pull`
 * `npm ci`
 * `npm run build`
-* `docker compose up -d --build`
+* `docker compose build backend`
+* `docker compose up -d db`
+* `docker compose run --rm backend alembic upgrade head`
+* `docker compose up -d backend`
 
 ---
 
