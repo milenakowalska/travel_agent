@@ -1,8 +1,12 @@
 from datetime import UTC, datetime, timedelta
+import hashlib
 import os
+import secrets
 
 import jwt
 from passlib.context import CryptContext
+
+from app.db.models import RefreshToken
 
 
 JWT_ALGORITHM = "HS256"
@@ -22,6 +26,10 @@ def get_access_token_expire_minutes() -> int:
     return int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 
 
+def get_refresh_token_expire_days() -> int:
+    return int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "30"))
+
+
 def create_access_token(user_id: int) -> str:
     expires_at = datetime.now(UTC) + timedelta(minutes=get_access_token_expire_minutes())
     payload = {
@@ -34,6 +42,22 @@ def create_access_token(user_id: int) -> str:
 
 def decode_access_token(token: str) -> dict[str, object]:
     return jwt.decode(token, get_jwt_secret_key(), algorithms=[JWT_ALGORITHM])
+
+
+def create_refresh_token_value() -> str:
+    return secrets.token_urlsafe(64)
+
+
+def hash_refresh_token(refresh_token: str) -> str:
+    return hashlib.sha256(refresh_token.encode("utf-8")).hexdigest()
+
+
+def build_refresh_token(user_id: int, refresh_token: str) -> RefreshToken:
+    return RefreshToken(
+        user_id=user_id,
+        token_hash=hash_refresh_token(refresh_token),
+        expires_at=datetime.now(UTC) + timedelta(days=get_refresh_token_expire_days()),
+    )
 
 
 def hash_password(password: str) -> str:

@@ -8,9 +8,15 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.auth.security import JWT_ALGORITHM, decode_access_token, get_jwt_secret_key, verify_password
+from app.auth.security import (
+    JWT_ALGORITHM,
+    decode_access_token,
+    get_jwt_secret_key,
+    hash_refresh_token,
+    verify_password,
+)
 from app.db.database import Base, get_db
-from app.db.models import User
+from app.db.models import RefreshToken, User
 from app.main import app
 
 
@@ -18,6 +24,7 @@ from app.main import app
 def jwt_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("JWT_SECRET_KEY", "test-secret")
     monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
+    monkeypatch.setenv("REFRESH_TOKEN_EXPIRE_DAYS", "30")
 
 
 @pytest.fixture()
@@ -130,11 +137,42 @@ def test_login_returns_access_token_for_valid_credentials(client: TestClient) ->
     body = response.json()
     assert body["token_type"] == "bearer"
     assert isinstance(body["access_token"], str)
+    assert isinstance(body["refresh_token"], str)
 
     token_payload = decode_access_token(body["access_token"])
     assert token_payload["sub"] == str(register_response.json()["id"])
     assert "exp" in token_payload
     assert "email" not in token_payload
+
+
+def test_login_stores_only_hashed_refresh_token(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    client.post(
+        "/auth/register",
+        json={
+            "email": "refresh-storage@example.com",
+            "password": "StrongPass1",
+        },
+    )
+
+    response = client.post(
+        "/auth/login",
+        data={
+            "username": "refresh-storage@example.com",
+            "password": "StrongPass1",
+        },
+    )
+
+    refresh_token_value = response.json()["refresh_token"]
+    refresh_token = db_session.scalar(
+        select(RefreshToken).where(
+            RefreshToken.token_hash == hash_refresh_token(refresh_token_value),
+        ),
+    )
+    assert refresh_token is not None
+    assert refresh_token.token_hash != refresh_token_value
 
 
 def test_login_uses_configured_access_token_expiry(
@@ -229,6 +267,153 @@ def test_auth_me_rejects_expired_token(client: TestClient) -> None:
 
     assert response.status_code == 401
     assert response.json() == {"detail": "Invalid or expired token"}
+
+
+def test_refresh_rotates_refresh_token(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    client.post(
+        "/auth/register",
+        json={
+            "email": "rotate@example.com",
+            "password": "StrongPass1",
+        },
+    )
+    login_response = client.post(
+        "/auth/login",
+        data={
+            "username": "rotate@example.com",
+            "password": "StrongPass1",
+        },
+    )
+    old_refresh_token_value = login_response.json()["refresh_token"]
+
+    response = client.post(
+        "/auth/refresh",
+        json={"refresh_token": old_refresh_token_value},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["token_type"] == "bearer"
+    assert response.json()["refresh_token"] != old_refresh_token_value
+
+    old_refresh_token = db_session.scalar(
+        select(RefreshToken).where(
+            RefreshToken.token_hash == hash_refresh_token(old_refresh_token_value),
+        ),
+    )
+    assert old_refresh_token is not None
+    assert old_refresh_token.revoked_at is not None
+    assert old_refresh_token.replaced_by_token_id is not None
+
+
+def test_refresh_rejects_reused_refresh_token(client: TestClient) -> None:
+    client.post(
+        "/auth/register",
+        json={
+            "email": "reuse@example.com",
+            "password": "StrongPass1",
+        },
+    )
+    login_response = client.post(
+        "/auth/login",
+        data={
+            "username": "reuse@example.com",
+            "password": "StrongPass1",
+        },
+    )
+    refresh_token_value = login_response.json()["refresh_token"]
+
+    first_response = client.post(
+        "/auth/refresh",
+        json={"refresh_token": refresh_token_value},
+    )
+    second_response = client.post(
+        "/auth/refresh",
+        json={"refresh_token": refresh_token_value},
+    )
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 401
+    assert second_response.json() == {"detail": "Invalid refresh token"}
+
+
+def test_refresh_rejects_expired_refresh_token(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    client.post(
+        "/auth/register",
+        json={
+            "email": "expired-refresh@example.com",
+            "password": "StrongPass1",
+        },
+    )
+    login_response = client.post(
+        "/auth/login",
+        data={
+            "username": "expired-refresh@example.com",
+            "password": "StrongPass1",
+        },
+    )
+    refresh_token_value = login_response.json()["refresh_token"]
+    refresh_token = db_session.scalar(
+        select(RefreshToken).where(
+            RefreshToken.token_hash == hash_refresh_token(refresh_token_value),
+        ),
+    )
+    assert refresh_token is not None
+    refresh_token.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+    db_session.commit()
+
+    response = client.post(
+        "/auth/refresh",
+        json={"refresh_token": refresh_token_value},
+    )
+
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Invalid refresh token"}
+
+
+def test_logout_revokes_refresh_token(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    client.post(
+        "/auth/register",
+        json={
+            "email": "logout@example.com",
+            "password": "StrongPass1",
+        },
+    )
+    login_response = client.post(
+        "/auth/login",
+        data={
+            "username": "logout@example.com",
+            "password": "StrongPass1",
+        },
+    )
+    refresh_token_value = login_response.json()["refresh_token"]
+
+    response = client.post(
+        "/auth/logout",
+        json={"refresh_token": refresh_token_value},
+    )
+    refresh_response = client.post(
+        "/auth/refresh",
+        json={"refresh_token": refresh_token_value},
+    )
+
+    refresh_token = db_session.scalar(
+        select(RefreshToken).where(
+            RefreshToken.token_hash == hash_refresh_token(refresh_token_value),
+        ),
+    )
+    assert response.status_code == 204
+    assert refresh_token is not None
+    assert refresh_token.revoked_at is not None
+    assert refresh_response.status_code == 401
 
 
 def test_login_normalizes_email_case(client: TestClient) -> None:
