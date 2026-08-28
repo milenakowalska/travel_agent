@@ -1,0 +1,52 @@
+.statusList {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  width: min(100%, 360px);
+  margin: 36px auto 0;
+  padding-top: 28px;
+  border-top: 1px solid #e5ebf1;
+}
+
+.statusRow {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+
+.dot {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  border-radius: 50%;
+}
+
+.online {
+  background: #2f9e44;
+  box-shadow: 0 0 0 6px rgba(47, 158, 68, 0.12);
+}
+
+.offline {
+  background: #e03131;
+  box-shadow: 0 0 0 6px rgba(224, 49, 49, 0.12);
+}
+
+.statusLabel,
+.statusValue {
+  margin: 0;
+}
+
+.statusLabel {
+  color: #667686;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.statusValue {
+  margin-top: 4px;
+  color: #172026;
+  overflow-wrap: anywhere;
+}

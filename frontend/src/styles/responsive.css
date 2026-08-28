@@ -1,0 +1,15 @@
+@media (max-width: 520px) {
+  .page {
+    padding: 18px;
+  }
+
+  .topNav,
+  .navActions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .topNav {
+    margin-bottom: 22px;
+  }
+}

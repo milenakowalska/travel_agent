@@ -1,0 +1,30 @@
+.profilePanel {
+  width: min(100%, 460px);
+  margin: 0 auto;
+  text-align: left;
+}
+
+.profileList {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+
+.profileList div {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5ebf1;
+}
+
+.profileList dt {
+  color: #667686;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.profileList dd {
+  margin: 0;
+  color: #172026;
+  overflow-wrap: anywhere;
+}

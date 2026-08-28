@@ -1,0 +1,30 @@
+.topNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.navActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.navButton,
+.primaryButton {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid #cbd7e3;
+  background: #ffffff;
+  color: #172026;
+  font-weight: 700;
+}
+
+.primaryButton {
+  border-color: #1c7ed6;
+  background: #1c7ed6;
+  color: #ffffff;
+}

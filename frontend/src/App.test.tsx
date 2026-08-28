@@ -106,7 +106,7 @@ describe("App", () => {
   it("shows backend and database health when the API responds", async () => {
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: "Your AI travel planning MVP" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Your AI travel planner" })).toBeTruthy();
     expect(screen.getByText("Protected travel chatbot")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
 
