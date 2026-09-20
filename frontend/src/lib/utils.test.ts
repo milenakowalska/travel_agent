@@ -5,7 +5,6 @@ import {
   accessTokenKey,
   clearTokens,
   getChatMessageContent,
-  getCurrentPath,
   getErrorMessage,
   getLoginFormValues,
   getRegisterFormValues,
@@ -47,14 +46,6 @@ describe("utils", () => {
     localStorage.clear();
     window.history.pushState({}, "", "/");
     vi.unstubAllGlobals();
-  });
-
-  it("normalizes unsupported routes to the homepage", () => {
-    window.history.pushState({}, "", "/profile");
-    expect(getCurrentPath()).toBe("/profile");
-
-    window.history.pushState({}, "", "/unknown");
-    expect(getCurrentPath()).toBe("/");
   });
 
   it("saves and clears auth tokens", () => {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { EyeIcon } from "../icons/EyeIcon";
-import type { AuthViewProps, PasswordInputProps } from "../types";
+import type { AuthViewProps, PasswordInputProps } from "../lib/types";
 
 export function AuthView({
   title,

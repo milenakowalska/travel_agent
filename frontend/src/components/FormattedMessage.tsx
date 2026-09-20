@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 
-import { renderInlineFormatting } from "../utils";
+import { renderInlineFormatting } from "../lib/utils";
 
 export function FormattedMessage({ content }: { content: string }) {
   const blocks: ReactNode[] = [];

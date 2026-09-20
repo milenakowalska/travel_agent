@@ -1,4 +1,4 @@
-import type { ProfileViewProps } from "../types";
+import type { ProfileViewProps } from "../lib/types";
 
 export function ProfileView({ currentUser }: ProfileViewProps) {
   return (

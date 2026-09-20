@@ -1,6 +1,6 @@
 import { useHealth } from "../contexts/HealthContext";
 import logo from "../images/logo-256.png";
-import type { HomeViewProps } from "../types";
+import type { HomeViewProps } from "../lib/types";
 
 export function HomeView({ currentUser, onCreateAccount, onStartChat }: HomeViewProps) {
   const { health, dbHealth, backendError, dbError } = useHealth();

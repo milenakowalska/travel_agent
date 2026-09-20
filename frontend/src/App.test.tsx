@@ -114,13 +114,13 @@ describe("App", () => {
       expect(screen.getByText("backend: ok")).toBeTruthy();
       expect(screen.getByText("database: ok")).toBeTruthy();
     });
-    expect(screen.queryByRole("button", { name: "Home" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Home" })).toBeNull();
   });
 
   it("logs in and shows the current user on the homepage", async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Login" }));
+    fireEvent.click(screen.getByRole("link", { name: "Login" }));
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Login" })).toBeTruthy();
     });
@@ -130,7 +130,7 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText("Password"), {
       target: { value: "StrongPass1" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Login" }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: "Login" }));
 
     await waitFor(() => {
       expect(screen.getByText("Logged in as Test User")).toBeTruthy();
@@ -143,7 +143,7 @@ describe("App", () => {
   it("registers, logs in, and shows the current user", async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    fireEvent.click(screen.getByRole("link", { name: "Register" }));
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Register" })).toBeTruthy();
     });
@@ -162,7 +162,7 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText("Invite code"), {
       target: { value: "portfolio-demo" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Register" }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
 
     await waitFor(() => {
       expect(screen.getByText("Logged in as Test User")).toBeTruthy();
@@ -197,7 +197,7 @@ describe("App", () => {
   it("shows and hides password fields", async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Login" }));
+    fireEvent.click(screen.getByRole("link", { name: "Login" }));
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Login" })).toBeTruthy();
     });
@@ -217,7 +217,7 @@ describe("App", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    fireEvent.click(screen.getByRole("link", { name: "Register" }));
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Register" })).toBeTruthy();
     });
@@ -230,7 +230,7 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText("Repeat password"), {
       target: { value: "DifferentPass1" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Register" }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
 
     expect(screen.getByText("Passwords do not match")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalledWith(
@@ -242,7 +242,7 @@ describe("App", () => {
   it("shows an invite code error when registration is forbidden", async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    fireEvent.click(screen.getByRole("link", { name: "Register" }));
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Register" })).toBeTruthy();
     });
@@ -258,7 +258,7 @@ describe("App", () => {
     fireEvent.change(screen.getByLabelText("Invite code"), {
       target: { value: "bad-code" },
     });
-    fireEvent.click(screen.getAllByRole("button", { name: "Register" }).at(-1)!);
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
 
     await waitFor(() => {
       expect(screen.getByText("Invalid invite code")).toBeTruthy();
@@ -275,7 +275,7 @@ describe("App", () => {
       expect(screen.getByText("Logged in as Test User")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Profile" }));
+    fireEvent.click(screen.getByRole("link", { name: "Profile" }));
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Your account" })).toBeTruthy();
@@ -317,7 +317,7 @@ describe("App", () => {
       expect(screen.getByText("Logged in as Test User")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    fireEvent.click(screen.getByRole("link", { name: "Chat" }));
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Chat" })).toBeTruthy();
     });
@@ -345,7 +345,7 @@ describe("App", () => {
       expect(screen.getByText("Logged in as Test User")).toBeTruthy();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+    fireEvent.click(screen.getByRole("link", { name: "Chat" }));
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Chat" })).toBeTruthy();
     });

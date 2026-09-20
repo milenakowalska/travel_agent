@@ -1,8 +1,8 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 
-import { fetchDbHealth, fetchHealth } from "../api-calls";
-import type { HealthContextValue, HealthResponse } from "../types";
-import { getErrorMessage } from "../utils";
+import { fetchDbHealth, fetchHealth } from "../lib/api-calls";
+import type { HealthContextValue, HealthResponse } from "../lib/types";
+import { getErrorMessage } from "../lib/utils";
 
 const HealthContext = createContext<HealthContextValue | null>(null);
 

@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useEffect, useRef } from "react";
 
-import type { ChatViewProps } from "../types";
+import type { ChatViewProps } from "../lib/types";
 import { FormattedMessage } from "./FormattedMessage";
 
 export function ChatView({ messages, error, loading, onSubmit }: ChatViewProps) {

@@ -5,12 +5,6 @@ import type { TokenResponse } from "./types";
 export const accessTokenKey = "travel_agent_access_token";
 export const refreshTokenKey = "travel_agent_refresh_token";
 
-export function getCurrentPath() {
-  return ["/login", "/register", "/profile", "/chat"].includes(window.location.pathname)
-    ? window.location.pathname
-    : "/";
-}
-
 export function getAccessToken() {
   return localStorage.getItem(accessTokenKey);
 }
